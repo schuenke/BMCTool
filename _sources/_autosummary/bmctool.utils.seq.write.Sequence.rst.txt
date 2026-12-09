@@ -20,6 +20,7 @@ bmctool.utils.seq.write.Sequence
       ~Sequence.adc_times
       ~Sequence.add_block
       ~Sequence.apply_soft_delay
+      ~Sequence.calc_rf_power
       ~Sequence.calculate_gradient_spectrum
       ~Sequence.calculate_kspace
       ~Sequence.calculate_kspacePP
@@ -52,6 +53,7 @@ bmctool.utils.seq.write.Sequence
       ~Sequence.set_definition
       ~Sequence.set_extension_string_ID
       ~Sequence.test_report
+      ~Sequence.test_report_dict
       ~Sequence.waveforms
       ~Sequence.waveforms_and_times
       ~Sequence.write

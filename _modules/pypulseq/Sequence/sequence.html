@@ -72,10 +72,11 @@
              
   <h1>Source code for pypulseq.Sequence.sequence</h1><div class="highlight"><pre>
 <span></span><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numbers</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrderedDict</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">deepcopy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleNamespace</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Union</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Literal</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">warn</span>
 
 <span class="k">try</span><span class="p">:</span>
@@ -90,6 +91,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pypulseq</span><span class="w"> </span><span class="kn">import</span> <span class="n">__version__</span><span class="p">,</span> <span class="n">eps</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pypulseq.calc_rf_center</span><span class="w"> </span><span class="kn">import</span> <span class="n">calc_rf_center</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pypulseq.calc_rf_power</span><span class="w"> </span><span class="kn">import</span> <span class="n">calc_rf_power</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pypulseq.check_timing</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_timing</span> <span class="k">as</span> <span class="n">ext_check_timing</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pypulseq.check_timing</span><span class="w"> </span><span class="kn">import</span> <span class="n">print_error_report</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pypulseq.decompress_shape</span><span class="w"> </span><span class="kn">import</span> <span class="n">decompress_shape</span>
@@ -98,7 +100,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pypulseq.Sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">block</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pypulseq.Sequence.calc_grad_spectrum</span><span class="w"> </span><span class="kn">import</span> <span class="n">calculate_gradient_spectrum</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pypulseq.Sequence.calc_pns</span><span class="w"> </span><span class="kn">import</span> <span class="n">calc_pns</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pypulseq.Sequence.ext_test_report</span><span class="w"> </span><span class="kn">import</span> <span class="n">ext_test_report</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pypulseq.Sequence.calculate_kspace</span><span class="w"> </span><span class="kn">import</span> <span class="n">calculate_kspace</span> <span class="k">as</span> <span class="n">ext_calculate_kspace</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pypulseq.Sequence.ext_test_report</span><span class="w"> </span><span class="kn">import</span> <span class="n">ext_test_report</span><span class="p">,</span> <span class="n">ext_test_report_data</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pypulseq.Sequence.install</span><span class="w"> </span><span class="kn">import</span> <span class="n">detect_scanner</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pypulseq.Sequence.read_seq</span><span class="w"> </span><span class="kn">import</span> <span class="n">read</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pypulseq.Sequence.write_seq</span><span class="w"> </span><span class="kn">import</span> <span class="n">write</span> <span class="k">as</span> <span class="n">write_seq</span>
@@ -128,7 +131,7 @@
 
 <div class="viewcode-block" id="Sequence.__init__">
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.__init__">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">system</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Opts</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">use_block_cache</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">system</span><span class="p">:</span> <span class="n">Opts</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">use_block_cache</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">system</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">system</span> <span class="o">=</span> <span class="n">Opts</span><span class="p">()</span>
 
@@ -166,6 +169,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">set_definition</span><span class="p">(</span><span class="s1">'BlockDurationRaster'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">block_duration_raster</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">set_definition</span><span class="p">(</span><span class="s1">'GradientRasterTime'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">grad_raster_time</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">set_definition</span><span class="p">(</span><span class="s1">'RadiofrequencyRasterTime'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">rf_raster_time</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">grad_check_data_prev</span> <span class="o">=</span> <span class="n">SimpleNamespace</span><span class="p">(</span><span class="n">valid_for_block_num</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">last_grad_vals</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">grad_check_data_next</span> <span class="o">=</span> <span class="n">SimpleNamespace</span><span class="p">(</span><span class="n">valid_for_block_num</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">first_grad_vals</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">signature_type</span> <span class="o">=</span> <span class="s1">''</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">signature_file</span> <span class="o">=</span> <span class="s1">''</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">signature_value</span> <span class="o">=</span> <span class="s1">''</span>
@@ -194,7 +199,7 @@
 
 <div class="viewcode-block" id="Sequence.adc_times">
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.adc_times">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">adc_times</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">time_range</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">adc_times</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">time_range</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Return time points of ADC sampling points.</span>
 
@@ -250,13 +255,13 @@
 
 <div class="viewcode-block" id="Sequence.add_block">
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.add_block">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">add_block</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">SimpleNamespace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_block</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">SimpleNamespace</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add a new block/multiple events to the sequence.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
-<span class="sd">        *args : SimpleNamespace</span>
+<span class="sd">        *args : Union[SimpleNamespace, None]</span>
 <span class="sd">            Event objects to be added as a block to the sequence. For delays,</span>
 <span class="sd">            use `pypulseq.make_delay()` instead of raw float values.</span>
 
@@ -268,11 +273,18 @@
 <span class="sd">        pypulseq.make_sinc_pulse : Create sinc RF pulse events</span>
 <span class="sd">        pypulseq.make_soft_delay : Create soft delay events</span>
 <span class="sd">        """</span>
-        <span class="c1"># Validate that no raw floats are passed directly by users</span>
+        <span class="c1"># Remove None values from args</span>
+        <span class="n">args</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">a</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">args</span> <span class="k">if</span> <span class="n">a</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>
+
+        <span class="c1"># If no args remain, return without doing anything</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">args</span><span class="p">:</span>
+            <span class="k">return</span>
+
+        <span class="c1"># Validate that no raw numeric values are passed directly by users</span>
         <span class="k">for</span> <span class="n">arg</span> <span class="ow">in</span> <span class="n">args</span><span class="p">:</span>
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="nb">float</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="n">numbers</span><span class="o">.</span><span class="n">Real</span><span class="p">):</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s1">'Raw float values are not allowed in add_block(). Use pp.make_delay(</span><span class="si">{</span><span class="n">arg</span><span class="si">}</span><span class="s1">) for delays.'</span>
+                    <span class="sa">f</span><span class="s1">'Raw numeric values are not allowed in add_block(). Use pp.make_delay(</span><span class="si">{</span><span class="n">arg</span><span class="si">}</span><span class="s1">) for delays.'</span>
                 <span class="p">)</span>
 
         <span class="k">if</span> <span class="n">trace_enabled</span><span class="p">():</span>
@@ -289,12 +301,12 @@
         <span class="n">max_frequency</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2000.0</span><span class="p">,</span>
         <span class="n">window_width</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
         <span class="n">frequency_oversampling</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">3.0</span><span class="p">,</span>
-        <span class="n">time_range</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">time_range</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">plot</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
         <span class="n">combine_mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'max'</span><span class="p">,</span>
         <span class="n">use_derivative</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-        <span class="n">acoustic_resonances</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">dict</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+        <span class="n">acoustic_resonances</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Calculates the gradient spectrum of the sequence. Returns a spectrogram</span>
 <span class="sd">        for each gradient channel, as well as a root-sum-squares combined</span>
@@ -364,9 +376,10 @@
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.calculate_kspace">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">calculate_kspace</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">trajectory_delay</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
-        <span class="n">gradient_offset</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+        <span class="n">trajectory_delay</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+        <span class="n">gradient_offset</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+        <span class="n">output_as_dict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Calculates the k-space trajectory of the entire pulse sequence.</span>
 
@@ -382,6 +395,9 @@
 <span class="sd">            If gradient_offset is a single value, this value will be used for all gradient channels.</span>
 <span class="sd">            If gradient_offset is a list or array, it is expected to have the same length as the number of gradient</span>
 <span class="sd">            channels and the first element is applied to the first gradient channel, the second to the second, and so on.</span>
+<span class="sd">        output_as_dict : bool, default=False</span>
+<span class="sd">            If True, return a dict containing all available outputs (including `t_ktraj` and `slice_pos`).</span>
+<span class="sd">            If False, return the legacy 5-tuple output for backwards compatibility and log a deprecation notice.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -395,171 +411,202 @@
 <span class="sd">            Refocusing timepoints.</span>
 <span class="sd">        t_adc : numpy.array</span>
 <span class="sd">            Sampling timepoints.</span>
+
+<span class="sd">        When `output_as_dict=True`, the returned dictionary contains the additional keys `t_ktraj` and `slice_pos`.</span>
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">trajectory_delay</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">100e-6</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">Warning</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Trajectory delay of </span><span class="si">{</span><span class="n">trajectory_delay</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e6</span><span class="si">}</span><span class="s1"> us is suspiciously high'</span><span class="p">)</span>
-
-        <span class="n">total_duration</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">block_durations</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
-
-        <span class="n">t_excitation</span><span class="p">,</span> <span class="n">fp_excitation</span><span class="p">,</span> <span class="n">t_refocusing</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rf_times</span><span class="p">()</span>
-        <span class="n">t_adc</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">adc_times</span><span class="p">()</span>
-
-        <span class="c1"># Convert data to piecewise polynomials</span>
-        <span class="n">gw_pp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_gradients</span><span class="p">(</span><span class="n">trajectory_delay</span><span class="p">,</span> <span class="n">gradient_offset</span><span class="p">)</span>
-        <span class="n">ng</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">gw_pp</span><span class="p">)</span>
-
-        <span class="c1"># Calculate slice positions.</span>
-        <span class="c1"># For now we entirely rely on the excitation -- ignoring complicated interleaved refocused sequences</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">t_excitation</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="c1"># Position in x, y, z</span>
-            <span class="n">slice_pos</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">ng</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">t_excitation</span><span class="p">)))</span>
-            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">ng</span><span class="p">):</span>
-                <span class="k">if</span> <span class="n">gw_pp</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="n">slice_pos</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="c1"># Check for divisions by zero to avoid numpy warning</span>
-                    <span class="n">divisor</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">gw_pp</span><span class="p">[</span><span class="n">j</span><span class="p">](</span><span class="n">t_excitation</span><span class="p">))</span>
-                    <span class="n">slice_pos</span><span class="p">[</span><span class="n">j</span><span class="p">,</span> <span class="n">divisor</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">]</span> <span class="o">=</span> <span class="n">fp_excitation</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">divisor</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">]</span> <span class="o">/</span> <span class="n">divisor</span><span class="p">[</span><span class="n">divisor</span> <span class="o">!=</span> <span class="mf">0.0</span><span class="p">]</span>
-                    <span class="n">slice_pos</span><span class="p">[</span><span class="n">j</span><span class="p">,</span> <span class="n">divisor</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
-
-            <span class="n">slice_pos</span><span class="p">[</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">slice_pos</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">0</span>  <span class="c1"># Reset undefined to 0</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">slice_pos</span> <span class="o">=</span> <span class="p">[]</span>
-
-        <span class="c1"># Integrate waveforms as PPs to produce gradient moments</span>
-        <span class="n">gm_pp</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="n">tc</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">ng</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">gw_pp</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">gm_pp</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
-                <span class="k">continue</span>
-
-            <span class="n">gm_pp</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">gw_pp</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">antiderivative</span><span class="p">())</span>
-            <span class="n">tc</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">gm_pp</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">x</span><span class="p">)</span>
-            <span class="c1"># "Sample" ramps for display purposes.  Otherwise piecewise-linear display (plot) fails</span>
-            <span class="n">ii</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">gm_pp</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">c</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:])</span> <span class="o">&gt;</span> <span class="mf">1e-7</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">system</span><span class="o">.</span><span class="n">max_slew</span><span class="p">)</span>
-
-            <span class="c1"># Do nothing if there are no ramps</span>
-            <span class="k">if</span> <span class="n">ii</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="k">continue</span>
-
-            <span class="n">starts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">((</span><span class="n">gm_pp</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">x</span><span class="p">[</span><span class="n">ii</span><span class="p">]</span> <span class="o">+</span> <span class="n">eps</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grad_raster_time</span><span class="p">))</span>
-            <span class="n">ends</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">((</span><span class="n">gm_pp</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">x</span><span class="p">[</span><span class="n">ii</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">eps</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">grad_raster_time</span><span class="p">))</span>
-
-            <span class="c1"># Create all ranges starts[0]:ends[0], starts[1]:ends[1], etc.</span>
-            <span class="n">lengths</span> <span class="o">=</span> <span class="n">ends</span> <span class="o">-</span> <span class="n">starts</span> <span class="o">+</span> <span class="mi">1</span>
-            <span class="n">inds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="n">lengths</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
-            <span class="c1"># Calculate output index where each range will start</span>
-            <span class="n">start_inds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(([</span><span class="mi">0</span><span class="p">],</span> <span class="n">lengths</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])))</span>
-            <span class="c1"># Create element-wise differences that will cumsum into</span>
-            <span class="c1"># the final indices: [starts[0], 1, 1, starts[1]-starts[0]-lengths[0]+1, 1, etc.]</span>
-            <span class="n">inds</span><span class="p">[</span><span class="n">start_inds</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(([</span><span class="n">starts</span><span class="p">[</span><span class="mi">0</span><span class="p">]],</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">starts</span><span class="p">)</span> <span class="o">-</span> <span class="n">lengths</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
-
-            <span class="n">tc</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">inds</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">grad_raster_time</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">tc</span> <span class="o">!=</span> <span class="p">[]:</span>
-            <span class="n">tc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">tc</span><span class="p">)</span>
-
-        <span class="n">t_acc</span> <span class="o">=</span> <span class="mf">1e-10</span>  <span class="c1"># Temporal accuracy</span>
-        <span class="n">t_acc_inv</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">t_acc</span>
-        <span class="c1"># tc = self.__flatten_jagged_arr(tc)</span>
-        <span class="n">t_ktraj</span> <span class="o">=</span> <span class="n">t_acc</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span>
-            <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span>
-                <span class="n">t_acc_inv</span>
-                <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
-                    <span class="p">[</span>
-                        <span class="o">*</span><span class="n">tc</span><span class="p">,</span>
-                        <span class="mi">0</span><span class="p">,</span>
-                        <span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">t_excitation</span><span class="p">)</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">rf_raster_time</span><span class="p">,</span>
-                        <span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">t_excitation</span><span class="p">)</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">rf_raster_time</span><span class="p">,</span>
-                        <span class="o">*</span><span class="n">t_excitation</span><span class="p">,</span>
-                        <span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">t_refocusing</span><span class="p">)</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">rf_raster_time</span><span class="p">,</span>
-                        <span class="o">*</span><span class="n">t_refocusing</span><span class="p">,</span>
-                        <span class="o">*</span><span class="n">t_adc</span><span class="p">,</span>
-                        <span class="n">total_duration</span><span class="p">,</span>
-                    <span class="p">]</span>
-                <span class="p">)</span>
-            <span class="p">)</span>
-        <span class="p">)</span>
-
-        <span class="n">i_excitation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">t_ktraj</span><span class="p">,</span> <span class="n">t_acc</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">t_acc_inv</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">t_excitation</span><span class="p">)))</span>
-        <span class="n">i_refocusing</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">t_ktraj</span><span class="p">,</span> <span class="n">t_acc</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">t_acc_inv</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">t_refocusing</span><span class="p">)))</span>
-        <span class="n">i_adc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">t_ktraj</span><span class="p">,</span> <span class="n">t_acc</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">t_acc_inv</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">t_adc</span><span class="p">)))</span>
-
-        <span class="n">i_periods</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="o">*</span><span class="n">i_excitation</span><span class="p">,</span> <span class="o">*</span><span class="n">i_refocusing</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">t_ktraj</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">])</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">i_excitation</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="n">ii_next_excitation</span> <span class="o">=</span> <span class="mi">0</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">ii_next_excitation</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">i_refocusing</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="n">ii_next_refocusing</span> <span class="o">=</span> <span class="mi">0</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">ii_next_refocusing</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
-
-        <span class="n">k_traj</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">ng</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">t_ktraj</span><span class="p">)))</span>
-        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">ng</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">gw_pp</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">continue</span>
-
-            <span class="n">it</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">logical_and</span><span class="p">(</span>
-                    <span class="n">t_ktraj</span> <span class="o">&gt;=</span> <span class="n">t_acc</span> <span class="o">*</span> <span class="nb">round</span><span class="p">(</span><span class="n">t_acc_inv</span> <span class="o">*</span> <span class="n">gm_pp</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
-                    <span class="n">t_ktraj</span> <span class="o">&lt;=</span> <span class="n">t_acc</span> <span class="o">*</span> <span class="nb">round</span><span class="p">(</span><span class="n">t_acc_inv</span> <span class="o">*</span> <span class="n">gm_pp</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">x</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]),</span>
-                <span class="p">)</span>
-            <span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-            <span class="n">k_traj</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">it</span><span class="p">]</span> <span class="o">=</span> <span class="n">gm_pp</span><span class="p">[</span><span class="n">i</span><span class="p">](</span><span class="n">t_ktraj</span><span class="p">[</span><span class="n">it</span><span class="p">])</span>
-            <span class="k">if</span> <span class="n">t_ktraj</span><span class="p">[</span><span class="n">it</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]]</span> <span class="o">&lt;</span> <span class="n">t_ktraj</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
-                <span class="n">k_traj</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">it</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">k_traj</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">it</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]]</span>
-
-        <span class="c1"># Convert gradient moments to k-space positions</span>
-        <span class="n">dk</span> <span class="o">=</span> <span class="o">-</span><span class="n">k_traj</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span>
-        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">i_periods</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">):</span>
-            <span class="n">i_period</span> <span class="o">=</span> <span class="n">i_periods</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
-            <span class="n">i_period_end</span> <span class="o">=</span> <span class="n">i_periods</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
-            <span class="k">if</span> <span class="n">ii_next_excitation</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">i_excitation</span><span class="p">[</span><span class="n">ii_next_excitation</span><span class="p">]</span> <span class="o">==</span> <span class="n">i_period</span><span class="p">:</span>
-                <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">t_ktraj</span><span class="p">[</span><span class="n">i_period</span><span class="p">]</span> <span class="o">-</span> <span class="n">t_excitation</span><span class="p">[</span><span class="n">ii_next_excitation</span><span class="p">])</span> <span class="o">&gt;</span> <span class="n">t_acc</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="ne">Warning</span><span class="p">(</span>
-                        <span class="sa">f</span><span class="s1">'abs(t_ktraj[i_period]-t_excitation[ii_next_excitation]) &lt; </span><span class="si">{</span><span class="n">t_acc</span><span class="si">}</span><span class="s1"> failed for ii_next_excitation=</span><span class="si">{</span><span class="n">ii_next_excitation</span><span class="si">}</span><span class="s1"> error=</span><span class="si">{</span><span class="n">t_ktraj</span><span class="p">(</span><span class="n">i_period</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t_excitation</span><span class="p">(</span><span class="n">ii_next_excitation</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span>
-                    <span class="p">)</span>
-                <span class="n">dk</span> <span class="o">=</span> <span class="o">-</span><span class="n">k_traj</span><span class="p">[:,</span> <span class="n">i_period</span><span class="p">]</span>
-                <span class="k">if</span> <span class="n">i_period</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                    <span class="c1"># Use nans to mark the excitation points since they interrupt the plots</span>
-                    <span class="n">k_traj</span><span class="p">[:,</span> <span class="n">i_period</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
-                <span class="c1"># -1 on len(i_excitation) for 0-based indexing</span>
-                <span class="n">ii_next_excitation</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">i_excitation</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">ii_next_excitation</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="n">ii_next_refocusing</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">i_refocusing</span><span class="p">[</span><span class="n">ii_next_refocusing</span><span class="p">]</span> <span class="o">==</span> <span class="n">i_period</span><span class="p">:</span>
-                <span class="c1"># dk = -k_traj[:, i_period]</span>
-                <span class="n">dk</span> <span class="o">=</span> <span class="o">-</span><span class="mi">2</span> <span class="o">*</span> <span class="n">k_traj</span><span class="p">[:,</span> <span class="n">i_period</span><span class="p">]</span> <span class="o">-</span> <span class="n">dk</span>
-                <span class="c1"># -1 on len(i_excitation) for 0-based indexing</span>
-                <span class="n">ii_next_refocusing</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">i_refocusing</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">ii_next_refocusing</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
-
-            <span class="n">k_traj</span><span class="p">[:,</span> <span class="n">i_period</span><span class="p">:</span><span class="n">i_period_end</span><span class="p">]</span> <span class="o">=</span> <span class="n">k_traj</span><span class="p">[:,</span> <span class="n">i_period</span><span class="p">:</span><span class="n">i_period_end</span><span class="p">]</span> <span class="o">+</span> <span class="n">dk</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
-
-        <span class="n">k_traj</span><span class="p">[:,</span> <span class="n">i_period_end</span><span class="p">]</span> <span class="o">=</span> <span class="n">k_traj</span><span class="p">[:,</span> <span class="n">i_period_end</span><span class="p">]</span> <span class="o">+</span> <span class="n">dk</span>
-        <span class="n">k_traj_adc</span> <span class="o">=</span> <span class="n">k_traj</span><span class="p">[:,</span> <span class="n">i_adc</span><span class="p">]</span>
-
-        <span class="k">return</span> <span class="n">k_traj_adc</span><span class="p">,</span> <span class="n">k_traj</span><span class="p">,</span> <span class="n">t_excitation</span><span class="p">,</span> <span class="n">t_refocusing</span><span class="p">,</span> <span class="n">t_adc</span></div>
+        <span class="k">return</span> <span class="n">ext_calculate_kspace</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">trajectory_delay</span><span class="o">=</span><span class="n">trajectory_delay</span><span class="p">,</span>
+            <span class="n">gradient_offset</span><span class="o">=</span><span class="n">gradient_offset</span><span class="p">,</span>
+            <span class="n">output_as_dict</span><span class="o">=</span><span class="n">output_as_dict</span><span class="p">,</span>
+        <span class="p">)</span></div>
 
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">calculate_kspacePP</span><span class="p">(</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">calculate_kspacePP</span><span class="p">(</span>  <span class="c1"># noqa: N802</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">trajectory_delay</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-        <span class="n">gradient_offset</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">]:</span>
+        <span class="n">trajectory_delay</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+        <span class="n">gradient_offset</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+        <span class="n">output_as_dict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">|</span> <span class="nb">dict</span><span class="p">:</span>
         <span class="n">warn</span><span class="p">(</span>
             <span class="s1">'Sequence.calculate_kspacePP has been deprecated, use calculate_kspace instead'</span><span class="p">,</span>
             <span class="ne">DeprecationWarning</span><span class="p">,</span>
             <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">calculate_kspace</span><span class="p">(</span><span class="n">trajectory_delay</span><span class="p">,</span> <span class="n">gradient_offset</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">calculate_kspace</span><span class="p">(</span><span class="n">trajectory_delay</span><span class="p">,</span> <span class="n">gradient_offset</span><span class="p">,</span> <span class="n">output_as_dict</span><span class="o">=</span><span class="n">output_as_dict</span><span class="p">)</span>
+
+<div class="viewcode-block" id="Sequence.calc_rf_power">
+<a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.calc_rf_power">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">calc_rf_power</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">time_range</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">block_range</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">window_duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">dt</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mf">1e-6</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Calculate the relative RF power of a sequence.</span>
+
+<span class="sd">        Aggregates RF power metrics over the RF events contained in the sequence blocks. The calculation can optionally be</span>
+<span class="sd">        restricted to a subset of the sequence, either as a time interval in seconds (`time_range`) or as a range of 1-based</span>
+<span class="sd">        block indices (`block_range`, equivalent to the 'blockRange' option of `Sequence.calcRfPower` in MATLAB Pulseq). With</span>
+<span class="sd">        `window_duration`, worst-case metrics over a sliding time window are computed instead.</span>
+
+<span class="sd">        Returns relative RF energy, mean power, peak power, and RMS B1 amplitude.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        time_range : tuple or list of float, optional</span>
+<span class="sd">            Time interval (start, end) in seconds over which RF power is evaluated. Blocks that only partially overlap with the</span>
+<span class="sd">            interval contribute their RF energy scaled by the fraction of the block inside the interval. Mutually exclusive with</span>
+<span class="sd">            `block_range`. Default: the entire sequence.</span>
+<span class="sd">        block_range : tuple or list of int, optional</span>
+<span class="sd">            1-based block index interval (start, end), both inclusive; `end` may be `numpy.inf` to select all remaining blocks.</span>
+<span class="sd">            Only whole blocks are counted, like in MATLAB Pulseq. Mutually exclusive with `time_range`. Default: all blocks.</span>
+<span class="sd">        window_duration : float or None, default=None</span>
+<span class="sd">            If provided and finite, computes the maximum RF energy, mean power, and RMS amplitude over any sliding window of</span>
+<span class="sd">            this duration (in seconds). The window boundaries are rounded up to a whole number of blocks, while `mean_pwr` and</span>
+<span class="sd">            `rf_rms` are divided by the nominal `window_duration`, which may lead to a slight overestimation (as in MATLAB</span>
+<span class="sd">            Pulseq). This mimics SAR-style worst-case windowing.</span>
+<span class="sd">        dt : float or None, default=1e-6</span>
+<span class="sd">            Resampling step in s passed to `calc_rf_power`. See `pypulseq.calc_rf_power` for details.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        mean_pwr : float</span>
+<span class="sd">            Mean RF power in Hz**2 over the specified range or window.</span>
+<span class="sd">        peak_pwr : float</span>
+<span class="sd">            Peak RF power in Hz**2.</span>
+<span class="sd">        rf_rms : float</span>
+<span class="sd">            RMS B1 amplitude in Hz.</span>
+<span class="sd">        total_energy : float</span>
+<span class="sd">            Total RF energy in Hz (= Hz**2 * s).</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
+<span class="sd">        The power and RF amplitude calculated by this function are relative, as they are expressed in units of Hz**2 or Hz.</span>
+<span class="sd">        The RF amplitude can be converted to Tesla by dividing the resulting value by gamma. Correspondingly, the power can</span>
+<span class="sd">        be converted to mT**2 * s by dividing the given value by gamma**2.</span>
+
+<span class="sd">        Absolute SAR depends on the electric field distribution and therefore on both the transmit coil design and</span>
+<span class="sd">        subject-specific loading. As a result, these values must be scaled by appropriate coil- and subject-dependent</span>
+<span class="sd">        factors to obtain absolute SAR.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">time_range</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">block_range</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Specify either time_range or block_range, not both.'</span><span class="p">)</span>
+
+        <span class="n">numeric</span> <span class="o">=</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">floating</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">time_range</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span>
+            <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">time_range</span><span class="p">,</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">))</span>
+            <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">time_range</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span>
+            <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">numeric</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">time_range</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="n">time_range</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">time_range</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'time_range must be a pair (start, end) of times in seconds with start &lt;= end.'</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">block_range</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">block_start</span><span class="p">,</span> <span class="n">block_end</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+        <span class="k">elif</span> <span class="p">(</span>
+            <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">block_range</span><span class="p">,</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">))</span>
+            <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">block_range</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span>
+            <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">numeric</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">block_range</span><span class="p">)</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'block_range must be a pair (start, end) of 1-based block indices.'</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">block_start</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">block_range</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+            <span class="n">block_end</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">block_range</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">block_range</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">block_events</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">block_start</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">block_start</span> <span class="o">&gt;</span> <span class="n">block_end</span> <span class="ow">or</span> <span class="n">block_end</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">block_events</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s1">'Invalid block_range </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">block_range</span><span class="p">)</span><span class="si">}</span><span class="s1">: must satisfy 1 &lt;= start &lt;= end &lt;= '</span>
+                    <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">block_events</span><span class="p">)</span><span class="si">}</span><span class="s1"> (number of blocks).'</span>
+                <span class="p">)</span>
+
+        <span class="n">window_on</span> <span class="o">=</span> <span class="n">window_duration</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">window_duration</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">window_on</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">window_duration</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'window_duration must be &gt; 0.'</span><span class="p">)</span>
+            <span class="c1"># (energy, rf_ms, duration) contribution of each block inside the window</span>
+            <span class="n">bookkeeping</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="n">current_window_dur</span> <span class="o">=</span> <span class="mf">0.0</span>
+            <span class="n">current_window_start</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">total_energy_max</span> <span class="o">=</span> <span class="mf">0.0</span>
+            <span class="n">rf_ms_max</span> <span class="o">=</span> <span class="mf">0.0</span>
+
+        <span class="n">t0</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="n">dur</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="n">total_energy</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="n">peak_pwr</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="n">rf_ms</span> <span class="o">=</span> <span class="mf">0.0</span>  <span class="c1"># sum of rms^2 * duration, i.e. the integrated squared RF amplitude</span>
+        <span class="k">for</span> <span class="n">block_pos</span><span class="p">,</span> <span class="n">block_counter</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">block_events</span><span class="p">):</span>
+            <span class="n">block_duration</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">block_durations</span><span class="p">[</span><span class="n">block_counter</span><span class="p">]</span>
+
+            <span class="k">if</span> <span class="n">time_range</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># fraction of the block overlapping with time_range</span>
+                <span class="n">contrib_dur</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">t0</span> <span class="o">+</span> <span class="n">block_duration</span><span class="p">,</span> <span class="n">time_range</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">-</span> <span class="nb">max</span><span class="p">(</span><span class="n">t0</span><span class="p">,</span> <span class="n">time_range</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+            <span class="k">elif</span> <span class="n">block_start</span> <span class="o">&lt;=</span> <span class="n">block_pos</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">block_end</span><span class="p">:</span>
+                <span class="n">contrib_dur</span> <span class="o">=</span> <span class="n">block_duration</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">contrib_dur</span> <span class="o">=</span> <span class="mf">0.0</span>
+
+            <span class="c1"># Update current position</span>
+            <span class="n">t0</span> <span class="o">+=</span> <span class="n">block_duration</span>
+
+            <span class="k">if</span> <span class="n">contrib_dur</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">dur</span> <span class="o">+=</span> <span class="n">contrib_dur</span>
+            <span class="n">frac</span> <span class="o">=</span> <span class="n">contrib_dur</span> <span class="o">/</span> <span class="n">block_duration</span>  <span class="c1"># == 1 unless restricted by time_range</span>
+
+            <span class="n">block</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_block</span><span class="p">(</span><span class="n">block_counter</span><span class="p">)</span>
+
+            <span class="n">block_energy</span> <span class="o">=</span> <span class="mf">0.0</span>
+            <span class="n">block_ms</span> <span class="o">=</span> <span class="mf">0.0</span>
+            <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">rf</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">energy</span><span class="p">,</span> <span class="n">peak</span><span class="p">,</span> <span class="n">rms</span> <span class="o">=</span> <span class="n">calc_rf_power</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">rf</span><span class="p">,</span> <span class="n">dt</span><span class="o">=</span><span class="n">dt</span><span class="p">)</span>
+                <span class="n">block_energy</span> <span class="o">=</span> <span class="n">energy</span> <span class="o">*</span> <span class="n">frac</span>
+                <span class="n">block_ms</span> <span class="o">=</span> <span class="n">rms</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">block</span><span class="o">.</span><span class="n">rf</span><span class="o">.</span><span class="n">shape_dur</span> <span class="o">*</span> <span class="n">frac</span>
+                <span class="n">total_energy</span> <span class="o">+=</span> <span class="n">block_energy</span>
+                <span class="n">rf_ms</span> <span class="o">+=</span> <span class="n">block_ms</span>
+                <span class="n">peak_pwr</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">peak_pwr</span><span class="p">,</span> <span class="n">peak</span><span class="p">)</span>
+
+                <span class="k">if</span> <span class="n">window_on</span><span class="p">:</span>
+                    <span class="c1"># compare against the max before trimming the window back</span>
+                    <span class="c1"># below window_duration: the window is effectively rounded</span>
+                    <span class="c1"># up to a whole number of blocks (as in MATLAB Pulseq)</span>
+                    <span class="n">total_energy_max</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">total_energy_max</span><span class="p">,</span> <span class="n">total_energy</span><span class="p">)</span>
+                    <span class="n">rf_ms_max</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">rf_ms_max</span><span class="p">,</span> <span class="n">rf_ms</span><span class="p">)</span>
+
+            <span class="c1"># keep track of the window width and shorten it if needed</span>
+            <span class="k">if</span> <span class="n">window_on</span><span class="p">:</span>
+                <span class="n">bookkeeping</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">block_energy</span><span class="p">,</span> <span class="n">block_ms</span><span class="p">,</span> <span class="n">contrib_dur</span><span class="p">))</span>
+                <span class="n">current_window_dur</span> <span class="o">+=</span> <span class="n">contrib_dur</span>
+                <span class="k">while</span> <span class="n">current_window_dur</span> <span class="o">&gt;</span> <span class="n">window_duration</span><span class="p">:</span>
+                    <span class="n">e0</span><span class="p">,</span> <span class="n">ms0</span><span class="p">,</span> <span class="n">d0</span> <span class="o">=</span> <span class="n">bookkeeping</span><span class="p">[</span><span class="n">current_window_start</span><span class="p">]</span>
+                    <span class="n">total_energy</span> <span class="o">-=</span> <span class="n">e0</span>
+                    <span class="n">rf_ms</span> <span class="o">-=</span> <span class="n">ms0</span>
+                    <span class="n">current_window_dur</span> <span class="o">-=</span> <span class="n">d0</span>
+                    <span class="n">current_window_start</span> <span class="o">+=</span> <span class="mi">1</span>
+
+        <span class="k">if</span> <span class="n">window_on</span><span class="p">:</span>
+            <span class="n">total_energy</span> <span class="o">=</span> <span class="n">total_energy_max</span>
+            <span class="c1"># we divide here by the nominal window duration, which may lead to a slight overestimation</span>
+            <span class="n">mean_pwr</span> <span class="o">=</span> <span class="n">total_energy</span> <span class="o">/</span> <span class="n">window_duration</span>
+            <span class="n">rf_rms</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">rf_ms_max</span> <span class="o">/</span> <span class="n">window_duration</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">mean_pwr</span> <span class="o">=</span> <span class="n">total_energy</span> <span class="o">/</span> <span class="n">dur</span> <span class="k">if</span> <span class="n">dur</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+            <span class="n">rf_rms</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">rf_ms</span> <span class="o">/</span> <span class="n">dur</span><span class="p">)</span> <span class="k">if</span> <span class="n">dur</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+
+        <span class="k">return</span> <span class="n">mean_pwr</span><span class="p">,</span> <span class="n">peak_pwr</span><span class="p">,</span> <span class="n">rf_rms</span><span class="p">,</span> <span class="n">total_energy</span></div>
+
 
 <div class="viewcode-block" id="Sequence.calculate_pns">
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.calculate_pns">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">calculate_pns</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">hardware</span><span class="p">:</span> <span class="n">SimpleNamespace</span><span class="p">,</span>
-        <span class="n">time_range</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">time_range</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">do_plots</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Calculate PNS using safe model implementation by Szczepankiewicz and Witzel</span>
 <span class="sd">        See http://github.com/filip-szczepankiewicz/safe_pns_prediction</span>
@@ -594,9 +641,21 @@
 
 <div class="viewcode-block" id="Sequence.check_timing">
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.check_timing">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">check_timing</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">print_errors</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">SimpleNamespace</span><span class="p">]]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_timing</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">print_errors</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">max_errors</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">SimpleNamespace</span><span class="p">]]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Checks timing of all blocks and objects in the sequence optionally returns the detailed error log.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        print_errors : bool, optional</span>
+<span class="sd">            If True, print the error report to stdout. Default is False.</span>
+<span class="sd">        max_errors : int or None, optional</span>
+<span class="sd">            Maximum number of errors to report when print_errors is True.</span>
+<span class="sd">            If None, all errors are reported. Default is None.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -608,14 +667,17 @@
         <span class="n">is_ok</span><span class="p">,</span> <span class="n">error_report</span> <span class="o">=</span> <span class="n">ext_check_timing</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="n">is_ok</span> <span class="ow">and</span> <span class="n">print_errors</span><span class="p">:</span>
-            <span class="n">print_error_report</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">error_report</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">max_errors</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">print_error_report</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">error_report</span><span class="p">,</span> <span class="n">full_report</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">print_error_report</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">error_report</span><span class="p">,</span> <span class="n">max_errors</span><span class="o">=</span><span class="n">max_errors</span><span class="p">)</span>
 
         <span class="k">return</span> <span class="n">is_ok</span><span class="p">,</span> <span class="n">error_report</span></div>
 
 
 <div class="viewcode-block" id="Sequence.duration">
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.duration">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">duration</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">duration</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Returns the total duration of this sequence, and the total count of blocks and events.</span>
 
@@ -640,7 +702,7 @@
 
 <div class="viewcode-block" id="Sequence.evaluate_labels">
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.evaluate_labels">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate_labels</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">init</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">dict</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">evolution</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'none'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate_labels</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">init</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">evolution</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'none'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Evaluate label values of the entire sequence.</span>
 
@@ -765,7 +827,7 @@
 
 <div class="viewcode-block" id="Sequence.get_raw_block_content_IDs">
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.get_raw_block_content_IDs">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_raw_block_content_IDs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block_index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SimpleNamespace</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_raw_block_content_IDs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block_index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SimpleNamespace</span><span class="p">:</span>  <span class="c1"># noqa: N802</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Returns PyPulseq block content IDs at `block_index` position in `self.block_events`.</span>
 
@@ -840,7 +902,7 @@
 
 <div class="viewcode-block" id="Sequence.get_extension_type_ID">
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.get_extension_type_ID">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_extension_type_ID</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">extension_string</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_extension_type_ID</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">extension_string</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>  <span class="c1"># noqa: N802</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Get numeric extension ID for `extension_string`. Will automatically create a new ID if unknown.</span>
 
@@ -848,6 +910,8 @@
 <span class="sd">        ----------</span>
 <span class="sd">        extension_string : str</span>
 <span class="sd">            Given string extension ID.</span>
+<span class="sd">        update : bool, default=True</span>
+<span class="sd">            If string is not found and update is true, update extension map.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -861,9 +925,11 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">extension_id</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">extension_numeric_idx</span><span class="p">)</span>
 
-            <span class="bp">self</span><span class="o">.</span><span class="n">extension_numeric_idx</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">extension_id</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">extension_string_idx</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">extension_string</span><span class="p">)</span>
-            <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">extension_numeric_idx</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">extension_string_idx</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">update</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">extension_numeric_idx</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">extension_id</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">extension_string_idx</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">extension_string</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">extension_numeric_idx</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">extension_string_idx</span><span class="p">):</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Length of extension numeric ID and extension string do not match'</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">num</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">extension_string_idx</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">extension_string</span><span class="p">)</span>
             <span class="n">extension_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">extension_numeric_idx</span><span class="p">[</span><span class="n">num</span><span class="p">]</span>
@@ -905,10 +971,10 @@
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.get_gradients">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_gradients</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">trajectory_delay</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-        <span class="n">gradient_offset</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-        <span class="n">time_range</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">PPoly</span><span class="p">]:</span>
+        <span class="n">trajectory_delay</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="n">gradient_offset</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="n">time_range</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">PPoly</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Get all gradient waveforms of the sequence in a piecewise-polynomial</span>
 <span class="sd">        format (scipy PPoly). Gradient values can be accessed easily at one or</span>
@@ -944,14 +1010,14 @@
         <span class="n">ng</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">gw_data</span><span class="p">)</span>
 
         <span class="c1"># Gradient delay handling</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">trajectory_delay</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">trajectory_delay</span><span class="p">,</span> <span class="n">numbers</span><span class="o">.</span><span class="n">Real</span><span class="p">):</span>
             <span class="n">gradient_delays</span> <span class="o">=</span> <span class="p">[</span><span class="n">trajectory_delay</span><span class="p">]</span> <span class="o">*</span> <span class="n">ng</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">trajectory_delay</span><span class="p">)</span> <span class="o">==</span> <span class="n">ng</span>  <span class="c1"># Need to have same number of gradient channels</span>
             <span class="n">gradient_delays</span> <span class="o">=</span> <span class="n">trajectory_delay</span>
 
         <span class="c1"># Gradient offset handling</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">gradient_offset</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">gradient_offset</span><span class="p">,</span> <span class="n">numbers</span><span class="o">.</span><span class="n">Real</span><span class="p">):</span>
             <span class="n">gradient_offset</span> <span class="o">=</span> <span class="p">[</span><span class="n">gradient_offset</span><span class="p">]</span> <span class="o">*</span> <span class="n">ng</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">gradient_offset</span><span class="p">)</span> <span class="o">==</span> <span class="n">ng</span>  <span class="c1"># Need to have same number of gradient channels</span>
@@ -991,7 +1057,7 @@
 
 <div class="viewcode-block" id="Sequence.install">
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.install">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">install</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">clear_cache</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">install</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">clear_cache</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Install a sequence to a target scanner.</span>
 
 <span class="sd">        The sequence will be installed to a scanner specified by `target`. If `target` is not specified,</span>
@@ -1128,14 +1194,14 @@
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.paper_plot">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">paper_plot</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">time_range</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">),</span>
+        <span class="n">time_range</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">),</span>
         <span class="n">line_width</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.2</span><span class="p">,</span>
-        <span class="n">axes_color</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">),</span>
+        <span class="n">axes_color</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">),</span>
         <span class="n">rf_color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'black'</span><span class="p">,</span>
         <span class="n">gx_color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'blue'</span><span class="p">,</span>
         <span class="n">gy_color</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'red'</span><span class="p">,</span>
-        <span class="n">gz_color</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">),</span>
-        <span class="n">rf_plot</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'abs'</span><span class="p">,</span>
+        <span class="n">gz_color</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">),</span>
+        <span class="n">rf_plot</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s1">'abs'</span><span class="p">,</span> <span class="s1">'real'</span><span class="p">,</span> <span class="s1">'imag'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'abs'</span><span class="p">,</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Plot sequence using paper-style formatting (minimalist, high-contrast layout).</span>
@@ -1158,7 +1224,9 @@
 <span class="sd">        gz_color : color, default=(0, 0.5, 0.3)</span>
 <span class="sd">            Color for gradient Z waveform.</span>
 <span class="sd">        rf_plot : {'abs', 'real', 'imag'}, default='abs'</span>
-<span class="sd">            Determines how to plot RF waveforms (magnitude, real or imaginary part).</span>
+<span class="sd">            Determines how to plot the RF waveforms.</span>
+<span class="sd">            If 'abs', plots magnitude for all RF events.</span>
+<span class="sd">            If 'real' or 'imag', plots the respective component for all RF events.</span>
 
 <span class="sd">        """</span>
         <span class="n">ext_paper_plot</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">time_range</span><span class="p">,</span> <span class="n">line_width</span><span class="p">,</span> <span class="n">axes_color</span><span class="p">,</span> <span class="n">rf_color</span><span class="p">,</span> <span class="n">gx_color</span><span class="p">,</span> <span class="n">gy_color</span><span class="p">,</span> <span class="n">gz_color</span><span class="p">,</span> <span class="n">rf_plot</span><span class="p">)</span></div>
@@ -1168,7 +1236,7 @@
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.plot">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">plot</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(),</span>
+        <span class="n">label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">''</span><span class="p">,</span>
         <span class="n">show_blocks</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
         <span class="n">save</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
         <span class="n">time_range</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">),</span>
@@ -1179,6 +1247,7 @@
         <span class="n">overlay</span><span class="p">:</span> <span class="n">SeqPlot</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">stacked</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
         <span class="n">show_guides</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">rf_plot</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s1">'auto'</span><span class="p">,</span> <span class="s1">'abs'</span><span class="p">,</span> <span class="s1">'real'</span><span class="p">,</span> <span class="s1">'imag'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'auto'</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SeqPlot</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Plot `Sequence`.</span>
@@ -1212,6 +1281,11 @@
 <span class="sd">            If False, use separate figures for RF/ADC and gradients.</span>
 <span class="sd">        show_guides : bool, default=False</span>
 <span class="sd">            If True, enable dynamic vertical hairline guides that follow the cursor. Requires `mplcursors`.</span>
+<span class="sd">        rf_plot : {'auto', 'abs', 'real', 'imag'}, default='auto'</span>
+<span class="sd">            Determines how to plot the RF waveforms.</span>
+<span class="sd">            If 'auto', plots magnitude for all RF events except those that are purely real or imaginary, which are plotted as such.</span>
+<span class="sd">            If 'abs', plots magnitude for all RF events.</span>
+<span class="sd">            If 'real' or 'imag', plots the respective component for all RF events.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1231,6 +1305,7 @@
             <span class="n">overlay</span><span class="p">,</span>
             <span class="n">stacked</span><span class="p">,</span>
             <span class="n">show_guides</span><span class="p">,</span>
+            <span class="n">rf_plot</span><span class="o">=</span><span class="n">rf_plot</span><span class="p">,</span>
         <span class="p">)</span></div>
 
 
@@ -1242,9 +1317,10 @@
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
-<span class="sd">        detect_rf_use</span>
 <span class="sd">        file_path : str</span>
 <span class="sd">            Path to `.seq` file to be read.</span>
+<span class="sd">        detect_rf_use : bool, default=False</span>
+<span class="sd">            If True, try to infer intended use of the RF pulses if `use` attributes are not set.</span>
 <span class="sd">        remove_duplicates : bool, default=True</span>
 <span class="sd">            Remove duplicate events from the sequence after reading.</span>
 <span class="sd">        """</span>
@@ -1260,13 +1336,13 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">register_adc_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">EventLibrary</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">block</span><span class="o">.</span><span class="n">register_adc_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">register_grad_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">SimpleNamespace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">register_grad_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">SimpleNamespace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
         <span class="k">return</span> <span class="n">block</span><span class="o">.</span><span class="n">register_grad_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">register_label_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">SimpleNamespace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">block</span><span class="o">.</span><span class="n">register_label_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">register_rf_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">SimpleNamespace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">register_rf_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">SimpleNamespace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]:</span>
         <span class="k">return</span> <span class="n">block</span><span class="o">.</span><span class="n">register_rf_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">register_soft_delay_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">SimpleNamespace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
@@ -1307,7 +1383,9 @@
         <span class="k">for</span> <span class="n">grad_id</span> <span class="ow">in</span> <span class="n">seq_copy</span><span class="o">.</span><span class="n">grad_library</span><span class="o">.</span><span class="n">data</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">seq_copy</span><span class="o">.</span><span class="n">grad_library</span><span class="o">.</span><span class="n">type</span><span class="p">[</span><span class="n">grad_id</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'g'</span><span class="p">:</span>
                 <span class="n">data</span> <span class="o">=</span> <span class="n">seq_copy</span><span class="o">.</span><span class="n">grad_library</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">grad_id</span><span class="p">]</span>
-                <span class="n">new_data</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">data</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">mapping</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="mi">3</span><span class="p">]],</span> <span class="n">mapping</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="mi">4</span><span class="p">]],</span> <span class="n">data</span><span class="p">[</span><span class="mi">5</span><span class="p">])</span>
+                <span class="c1"># Time shape ID -1 marks oversampling (no shape library entry) and must not be remapped</span>
+                <span class="n">time_id</span> <span class="o">=</span> <span class="n">mapping</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="mi">4</span><span class="p">]]</span> <span class="k">if</span> <span class="n">data</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">data</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span>
+                <span class="n">new_data</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">data</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">mapping</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="mi">3</span><span class="p">]],</span> <span class="n">time_id</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="mi">5</span><span class="p">])</span>
                 <span class="k">if</span> <span class="n">data</span> <span class="o">!=</span> <span class="n">new_data</span><span class="p">:</span>
                     <span class="n">seq_copy</span><span class="o">.</span><span class="n">grad_library</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">grad_id</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">new_data</span><span class="p">)</span>
 
@@ -1414,8 +1492,8 @@
 <div class="viewcode-block" id="Sequence.rf_times">
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.rf_times">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">rf_times</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">time_range</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">time_range</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Return time points of excitations and refocusings.</span>
 
@@ -1466,7 +1544,7 @@
 
                 <span class="n">full_freq_offset</span> <span class="o">=</span> <span class="n">rf</span><span class="o">.</span><span class="n">freq_offset</span> <span class="o">+</span> <span class="n">rf</span><span class="o">.</span><span class="n">freq_ppm</span> <span class="o">*</span> <span class="mf">1e-6</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">system</span><span class="o">.</span><span class="n">gamma</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">system</span><span class="o">.</span><span class="n">B0</span>
                 <span class="n">full_phase_offset</span> <span class="o">=</span> <span class="n">rf</span><span class="o">.</span><span class="n">phase_offset</span> <span class="o">+</span> <span class="n">rf</span><span class="o">.</span><span class="n">phase_ppm</span> <span class="o">*</span> <span class="mf">1e-6</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">system</span><span class="o">.</span><span class="n">gamma</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">system</span><span class="o">.</span><span class="n">B0</span>
-                <span class="n">full_phase_offset</span> <span class="o">=</span> <span class="n">full_phase_offset</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">full_freq_offset</span> <span class="o">*</span> <span class="n">tc</span>
+                <span class="n">full_phase_offset</span> <span class="o">+=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">full_freq_offset</span> <span class="o">*</span> <span class="n">tc</span>
 
                 <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">rf</span><span class="p">,</span> <span class="s1">'use'</span><span class="p">)</span> <span class="ow">or</span> <span class="n">block</span><span class="o">.</span><span class="n">rf</span><span class="o">.</span><span class="n">use</span> <span class="ow">in</span> <span class="p">[</span>
                     <span class="s1">'excitation'</span><span class="p">,</span>
@@ -1524,7 +1602,7 @@
 
 <div class="viewcode-block" id="Sequence.set_definition">
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.set_definition">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">set_definition</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_definition</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">list</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Modify a custom definition of the sequence. Set the user definition 'key' to value 'value'. If the definition</span>
 <span class="sd">        does not exist it will be created.</span>
@@ -1548,7 +1626,7 @@
 
 <div class="viewcode-block" id="Sequence.set_extension_string_ID">
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.set_extension_string_ID">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">set_extension_string_ID</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">extension_str</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">extension_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_extension_string_ID</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">extension_str</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">extension_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># noqa: N802</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Set numeric ID for the given string extension ID.</span>
 
@@ -1620,25 +1698,25 @@
 <span class="sd">        """</span>
 
         <span class="c1"># Go through all the blocks and update durations, at the same time checking the consistency of the soft delays</span>
-        <span class="n">sd_str2numID</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="n">sd_numID2hint</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">sd_str2num_id</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">sd_num_id2hint</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="n">sd_warns</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">block_counters</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">block_events</span><span class="p">:</span>
             <span class="n">block</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_block</span><span class="p">(</span><span class="n">block_counters</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="c1"># Check the numeric ID consistency</span>
-                <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">hint</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sd_str2numID</span><span class="p">:</span>
-                    <span class="n">sd_str2numID</span><span class="p">[</span><span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">hint</span><span class="p">]</span> <span class="o">=</span> <span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">numID</span>
+                <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">hint</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sd_str2num_id</span><span class="p">:</span>
+                    <span class="n">sd_str2num_id</span><span class="p">[</span><span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">hint</span><span class="p">]</span> <span class="o">=</span> <span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">numID</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="k">if</span> <span class="n">sd_str2numID</span><span class="p">[</span><span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">hint</span><span class="p">]</span> <span class="o">!=</span> <span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">numID</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">sd_str2num_id</span><span class="p">[</span><span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">hint</span><span class="p">]</span> <span class="o">!=</span> <span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">numID</span><span class="p">:</span>
                         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                             <span class="sa">f</span><span class="s2">"Soft delay in block </span><span class="si">{</span><span class="n">block_counters</span><span class="si">}</span><span class="s2"> with numeric ID </span><span class="si">{</span><span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">numID</span><span class="si">}</span><span class="s2"> and string hint '</span><span class="si">{</span><span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">hint</span><span class="si">}</span><span class="s2">' is inconsistent with the previous occurrences of the same string hint"</span>
                         <span class="p">)</span>
 
-                <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">numID</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sd_numID2hint</span><span class="p">:</span>
-                    <span class="n">sd_numID2hint</span><span class="p">[</span><span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">numID</span><span class="p">]</span> <span class="o">=</span> <span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">hint</span>
+                <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">numID</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sd_num_id2hint</span><span class="p">:</span>
+                    <span class="n">sd_num_id2hint</span><span class="p">[</span><span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">numID</span><span class="p">]</span> <span class="o">=</span> <span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">hint</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="k">if</span> <span class="n">sd_numID2hint</span><span class="p">[</span><span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">numID</span><span class="p">]</span> <span class="o">!=</span> <span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">hint</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">sd_num_id2hint</span><span class="p">[</span><span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">numID</span><span class="p">]</span> <span class="o">!=</span> <span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">hint</span><span class="p">:</span>
                         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                             <span class="sa">f</span><span class="s2">"Soft delay in block </span><span class="si">{</span><span class="n">block_counters</span><span class="si">}</span><span class="s2"> with numeric ID </span><span class="si">{</span><span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">numID</span><span class="si">}</span><span class="s2"> and string hint '</span><span class="si">{</span><span class="n">block</span><span class="o">.</span><span class="n">soft_delay</span><span class="o">.</span><span class="n">hint</span><span class="si">}</span><span class="s2">' is inconsistent with the previous occurrences of the same numeric ID"</span>
                         <span class="p">)</span>
@@ -1674,8 +1752,8 @@
         <span class="c1"># Now check if there are some input soft delays which haven't been found in the sequence</span>
         <span class="n">all_input_hints</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">hint</span> <span class="ow">in</span> <span class="n">all_input_hints</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">hint</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sd_str2numID</span><span class="p">:</span>
-                <span class="n">available_hints</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">sd_str2numID</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+            <span class="k">if</span> <span class="n">hint</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sd_str2num_id</span><span class="p">:</span>
+                <span class="n">available_hints</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">sd_str2num_id</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                     <span class="sa">f</span><span class="s2">"Soft delay '</span><span class="si">{</span><span class="n">hint</span><span class="si">}</span><span class="s2">' not found in sequence. "</span>
                     <span class="sa">f</span><span class="s1">'Available soft delays: </span><span class="si">{</span><span class="n">available_hints</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">available_hints</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s2">"none"</span><span class="si">}</span><span class="s1">'</span>
@@ -1691,9 +1769,43 @@
         <span class="k">return</span> <span class="n">ext_test_report</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="Sequence.test_report_dict">
+<a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.test_report_dict">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">test_report_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Analyze the sequence and return statistics as a dictionary.</span>
+
+<span class="sd">        This method provides programmatic access to sequence statistics without</span>
+<span class="sd">        needing to parse the formatted string output of test_report().</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        data : dict</span>
+<span class="sd">            Dictionary containing sequence statistics with the following keys:</span>
+<span class="sd">            - num_blocks: int</span>
+<span class="sd">            - event_count: dict with keys 'rf', 'gx', 'gy', 'gz', 'adc', 'delay'</span>
+<span class="sd">            - duration: float (seconds)</span>
+<span class="sd">            - TE: float (seconds)</span>
+<span class="sd">            - TR: float (seconds)</span>
+<span class="sd">            - flip_angles_deg: list of float</span>
+<span class="sd">            - unique_k_positions: np.ndarray</span>
+<span class="sd">            - dimensions: int (if applicable)</span>
+<span class="sd">            - spatial_resolution_mm: list of float (if applicable)</span>
+<span class="sd">            - repetitions: dict with 'median', 'min', 'max' (if applicable)</span>
+<span class="sd">            - is_cartesian: bool (if applicable)</span>
+<span class="sd">            - max_gradient: dict with 'per_channel_Hz_m', 'per_channel_mT_m',</span>
+<span class="sd">              'absolute_Hz_m', 'absolute_mT_m'</span>
+<span class="sd">            - max_slew_rate: dict with 'per_channel_Hz_m_s', 'per_channel_T_m_s',</span>
+<span class="sd">              'absolute_Hz_m_s', 'absolute_T_m_s'</span>
+<span class="sd">            - timing_ok: bool</span>
+<span class="sd">            - timing_error_report: list</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">ext_test_report_data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="Sequence.waveforms">
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.waveforms">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">waveforms</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">append_RF</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">time_range</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">waveforms</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">append_RF</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">time_range</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>  <span class="c1"># noqa: N803</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Decompress the entire gradient waveform. Returns gradient waveforms as a tuple of `np.ndarray` of</span>
 <span class="sd">        `gradient_axes` (typically 3) dimensions. Each `np.ndarray` contains timepoints and the corresponding</span>
@@ -1807,9 +1919,7 @@
                             <span class="k">else</span><span class="p">:</span>
                                 <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">grad</span><span class="o">.</span><span class="n">amplitude</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">eps</span><span class="p">:</span>
                                     <span class="nb">print</span><span class="p">(</span>
-                                        <span class="s1">'Warning: "empty" gradient with non-zero magnitude detected in block </span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
-                                            <span class="n">block_counter</span>
-                                        <span class="p">)</span>
+                                        <span class="sa">f</span><span class="s1">'Warning: "empty" gradient with non-zero magnitude detected in block </span><span class="si">{</span><span class="n">block_counter</span><span class="si">}</span><span class="s1">'</span>
                                     <span class="p">)</span>
 
             <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">rf</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># RF</span>
@@ -1867,8 +1977,10 @@
 <div class="viewcode-block" id="Sequence.waveforms_and_times">
 <a class="viewcode-back" href="../../../_autosummary/bmctool.utils.seq.write.Sequence.html#bmctool.utils.seq.write.Sequence.waveforms_and_times">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">waveforms_and_times</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">append_RF</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">time_range</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">append_RF</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>  <span class="c1"># noqa: N803</span>
+        <span class="n">time_range</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Decompress the entire gradient waveform. Returns gradient waveforms as a tuple of `np.ndarray` of</span>
 <span class="sd">        `gradient_axes` (typically 3) dimensions. Each `np.ndarray` contains timepoints and the corresponding</span>
@@ -1912,7 +2024,7 @@
         <span class="n">remove_duplicates</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
         <span class="n">check_timing</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
         <span class="n">v141_compat</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="kc">None</span><span class="p">]:</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Write the sequence data to the given filename using the open file format for MR sequences.</span>
 
